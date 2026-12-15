@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: pulsedesk
+  datasource:
+    url: jdbc:h2:mem:pulsedesk;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+server:
+  port: ${PORT:8080}
