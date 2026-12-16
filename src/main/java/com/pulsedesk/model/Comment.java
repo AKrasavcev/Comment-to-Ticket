@@ -31,6 +31,10 @@ public class Comment {
     @Column(length = 500)
     private String analysisError;
 
+    /** Which analyzer decided, e.g. the model id or "keyword"; null until analyzed. */
+    @Column(length = 150)
+    private String analyzedBy;
+
     /** The ticket created from this comment; null if none (yet). */
     @OneToOne(cascade = CascadeType.PERSIST)
     @JoinColumn(name = "ticket_id", unique = true)
@@ -47,8 +51,9 @@ public class Comment {
     }
 
     /** Analysis finished; {@code ticket} is null when the comment needs no ticket. */
-    public void markAnalyzed(Ticket ticket) {
+    public void markAnalyzed(Ticket ticket, String analyzedBy) {
         this.status = AnalysisStatus.ANALYZED;
+        this.analyzedBy = analyzedBy;
         this.analysisError = null;
         this.ticket = ticket;
         if (ticket != null) {
@@ -67,5 +72,6 @@ public class Comment {
     public Instant getCreatedAt() { return createdAt; }
     public AnalysisStatus getStatus() { return status; }
     public String getAnalysisError() { return analysisError; }
+    public String getAnalyzedBy() { return analyzedBy; }
     public Ticket getTicket() { return ticket; }
 }

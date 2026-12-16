@@ -1,6 +1,8 @@
 spring:
   application:
     name: pulsedesk
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:h2:mem:pulsedesk;DB_CLOSE_DELAY=-1
     username: sa
@@ -16,3 +18,13 @@ spring:
 
 server:
   port: ${PORT:8080}
+
+huggingface:
+  token: ${HF_TOKEN:${HF_API_TOKEN:}}
+  model: ${HF_MODEL:meta-llama/Llama-3.1-8B-Instruct}
+  api-url: https://router.huggingface.co/v1/chat/completions
+  connect-timeout: 5s
+  read-timeout: 30s
+  max-retries: 2
+  retry-backoff: 500ms
+  fallback-enabled: true

@@ -52,7 +52,7 @@ public class CommentService {
             Comment c = get(id);
             c.markAnalyzed(result.ticket()
                     ? new Ticket(result.title(), result.category(), result.priority(), result.summary())
-                    : null);
+                    : null, result.analyzedBy());
             return c;
         });
     }
