@@ -132,6 +132,13 @@ class ApiTest {
         mvc.perform(get("/comments/999")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void rootServesTheUi() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("index.html"));
+    }
+
     private void givenAnalysis(AnalysisResult result) {
         when(analyzer.analyze(anyString())).thenReturn(result);
     }
