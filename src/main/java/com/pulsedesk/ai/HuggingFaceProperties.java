@@ -12,11 +12,13 @@ import java.time.Duration;
  * @param maxRetries      extra attempts after a retryable failure (429 or 5xx, timeouts)
  * @param retryBackoff    wait before the first retry; doubles on each further retry
  * @param fallbackEnabled use the keyword analyzer when Hugging Face fails, instead of marking the comment FAILED
+ * @param dailyCallLimit  most comments sent to Hugging Face per day (UTC); 0 or less means no limit
  */
 @ConfigurationProperties("huggingface")
 public record HuggingFaceProperties(String apiUrl, String token, String model,
                                     Duration connectTimeout, Duration readTimeout,
-                                    Integer maxRetries, Duration retryBackoff, Boolean fallbackEnabled) {
+                                    Integer maxRetries, Duration retryBackoff, Boolean fallbackEnabled,
+                                    Integer dailyCallLimit) {
 
     public HuggingFaceProperties {
         apiUrl = apiUrl == null ? "https://router.huggingface.co/v1/chat/completions" : apiUrl;
@@ -26,6 +28,7 @@ public record HuggingFaceProperties(String apiUrl, String token, String model,
         maxRetries = maxRetries == null ? 2 : maxRetries;
         retryBackoff = retryBackoff == null ? Duration.ofMillis(500) : retryBackoff;
         fallbackEnabled = fallbackEnabled == null || fallbackEnabled;
+        dailyCallLimit = dailyCallLimit == null ? 500 : dailyCallLimit;
     }
 
     public boolean hasToken() {

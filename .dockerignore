@@ -1,0 +1,7 @@
+.git
+target
+.env
+*.pdf
+.idea
+.vscode
+*.iml

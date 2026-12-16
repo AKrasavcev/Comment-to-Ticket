@@ -18,6 +18,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Use X-Forwarded-For from a trusted proxy (cloud hosts), so rate limits see the real client IP.
+  forward-headers-strategy: native
 
 huggingface:
   token: ${HF_TOKEN:${HF_API_TOKEN:}}
@@ -28,3 +30,9 @@ huggingface:
   max-retries: 2
   retry-backoff: 500ms
   fallback-enabled: true
+  # Protects the paid credit: past this many AI calls per day (UTC), the keyword fallback is used.
+  daily-call-limit: ${HF_DAILY_CALL_LIMIT:500}
+
+rate-limit:
+  # Per client IP; 0 disables.
+  comments-per-minute: ${RATE_LIMIT_PER_MINUTE:10}

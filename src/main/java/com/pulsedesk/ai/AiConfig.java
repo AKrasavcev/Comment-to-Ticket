@@ -9,6 +9,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
+import java.time.Clock;
 
 /**
  * Chooses the analyzer: Hugging Face (with keyword fallback, unless disabled) when a token is set,
@@ -21,7 +22,12 @@ public class AiConfig {
     private static final Logger log = LoggerFactory.getLogger(AiConfig.class);
 
     @Bean
-    TicketAnalyzer ticketAnalyzer(HuggingFaceProperties props) {
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    TicketAnalyzer ticketAnalyzer(HuggingFaceProperties props, Clock clock) {
         TicketAnalyzer keyword = new KeywordTicketAnalyzer();
         if (!props.hasToken()) {
             log.warn("HF_TOKEN is not set: comments are analyzed by the keyword analyzer only");
@@ -34,8 +40,12 @@ public class AiConfig {
                 RestClient.builder().requestFactory(requestFactory).build(), props);
 
         TicketAnalyzer ai = new HuggingFaceTicketAnalyzer(client, new LlmResponseParser(), props.model());
-        log.info("Comments are analyzed by Hugging Face model {} (keyword fallback {})",
-                props.model(), props.fallbackEnabled() ? "on" : "off");
+        if (props.dailyCallLimit() > 0) {
+            ai = new DailyLimitedTicketAnalyzer(ai, props.dailyCallLimit(), clock);
+        }
+        log.info("Comments are analyzed by Hugging Face model {} (keyword fallback {}, daily limit {})",
+                props.model(), props.fallbackEnabled() ? "on" : "off",
+                props.dailyCallLimit() > 0 ? props.dailyCallLimit() : "none");
         return props.fallbackEnabled() ? new FallbackTicketAnalyzer(ai, keyword) : ai;
     }
 }
