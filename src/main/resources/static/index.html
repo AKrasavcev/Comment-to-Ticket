@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseDesk · Comment triage</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>PulseDesk</h1>
+  <p>Submit user feedback. An AI model decides whether it needs a support ticket.</p>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>New comment</h2>
+      <form id="comment-form">
+        <label for="text">Comment</label>
+        <textarea id="text" maxlength="2000" required
+                  placeholder="e.g. I was charged twice for my subscription this month"></textarea>
+        <div class="row"><span class="hint">Ctrl+Enter to submit</span><span class="hint" id="counter">0 / 2000</span></div>
+        <label for="source">Channel</label>
+        <select id="source">
+          <option value="WEB_FORM">Web form</option>
+          <option value="APP_REVIEW">App review</option>
+          <option value="CHAT">Chat</option>
+          <option value="EMAIL">Email</option>
+          <option value="OTHER">Other</option>
+        </select>
+        <button class="primary" id="submit" type="submit">Submit and analyze</button>
+        <div class="error" id="form-error" hidden></div>
+      </form>
+      <label>Try an example</label>
+      <div class="examples" id="examples"></div>
+      <div class="result" id="result" hidden></div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Tickets <span class="count" id="ticket-count"></span>
+        <span class="filters">
+          <select id="f-category" aria-label="Filter by category">
+            <option value="">All categories</option>
+            <option>BUG</option><option>FEATURE</option><option>BILLING</option><option>ACCOUNT</option><option>OTHER</option>
+          </select>
+          <select id="f-priority" aria-label="Filter by priority">
+            <option value="">All priorities</option>
+            <option>HIGH</option><option>MEDIUM</option><option>LOW</option>
+          </select>
+          <button id="refresh" type="button" title="Reload tickets and comments">Refresh</button>
+        </span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Priority</th><th>Summary</th><th>Created</th></tr></thead>
+          <tbody id="tickets"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Comments <span class="count" id="comment-count"></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Comment</th><th>Channel</th><th>Status</th><th>Ticket</th><th>Received</th></tr></thead>
+          <tbody id="comments"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const EXAMPLES = {
+  "Compliment": "Love the new dashboard, great work!",
+  "Billing": "I was charged twice for my subscription this month.",
+  "Login": "I can't log in since the last update, it keeps saying invalid token.",
+  "Feature idea": "Would be great to have a dark mode.",
+  "Bug": "The export to CSV button does nothing in Firefox.",
+};
+
+/** Builds an element; children may be strings (always inserted as text, never as HTML) or nodes. */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) node.append(c);
+  return node;
+}
+
+const label = s => s ? s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ") : "";
+const when = iso => new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+const priorityTag = p => el("span", { class: "tag p-" + p }, label(p));
+const categoryTag = c => el("span", { class: "tag" }, label(c));
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    const fieldErrors = body?.errors ? Object.entries(body.errors).map(([f, m]) => `${f} ${m}`).join("; ") : "";
+    throw new Error(fieldErrors || body?.detail || `Request failed (${res.status})`);
+  }
+  return body;
+}
+
+function emptyRow(cols, text) {
+  return el("tr", {}, el("td", { colspan: cols, class: "empty" }, text));
+}
+
+function renderTickets(tickets, flashId) {
+  $("ticket-count").textContent = `(${tickets.length})`;
+  const rows = tickets.map(t => el("tr", { id: "ticket-" + t.id, class: t.id === flashId ? "flash" : "" },
+    el("td", { class: "muted" }, String(t.id)),
+    el("td", {}, el("strong", {}, t.title)),
+    el("td", {}, categoryTag(t.category)),
+    el("td", {}, priorityTag(t.priority)),
+    el("td", {}, t.summary),
+    el("td", { class: "muted nowrap" }, when(t.createdAt))));
+  const filtered = $("f-category").value || $("f-priority").value;
+  $("tickets").replaceChildren(...(rows.length ? rows
+      : [emptyRow(6, filtered ? "No tickets match these filters." : "No tickets yet. Submit a comment that reports a problem.")]));
+}
+
+function renderComments(comments, flashId) {
+  $("comment-count").textContent = `(${comments.length})`;
+  const rows = comments.map(c => el("tr", { class: c.id === flashId ? "flash" : "" },
+    el("td", { class: "muted" }, String(c.id)),
+    el("td", {}, c.text),
+    el("td", { class: "nowrap" }, label(c.source)),
+    el("td", { class: "nowrap s-" + c.status, title: c.analysisError || "" },
+      c.status === "ANALYZED" ? "Analyzed" : c.status === "FAILED" ? "Failed" : "Pending"),
+    el("td", { class: "nowrap" }, c.ticket
+      ? el("a", { href: "#ticket-" + c.ticket.id }, "#" + c.ticket.id)
+      : el("span", { class: "muted" }, c.status === "ANALYZED" ? "Not needed" : "–")),
+    el("td", { class: "muted nowrap" }, when(c.createdAt))));
+  $("comments").replaceChildren(...(rows.length ? rows : [emptyRow(6, "No comments yet.")]));
+}
+
+async function refresh(flash = {}) {
+  const params = new URLSearchParams();
+  if ($("f-category").value) params.set("category", $("f-category").value);
+  if ($("f-priority").value) params.set("priority", $("f-priority").value);
+  try {
+    const [tickets, comments] = await Promise.all([api("/tickets?" + params), api("/comments")]);
+    renderTickets(tickets, flash.ticketId);
+    renderComments(comments, flash.commentId);
+  } catch (e) {
+    $("tickets").replaceChildren(emptyRow(6, "Could not load data: " + e.message));
+  }
+}
+
+function showResult(c) {
+  const box = $("result");
+  if (c.status === "FAILED") {
+    box.replaceChildren(el("h3", { class: "s-FAILED" }, "Saved, but analysis failed"),
+      el("div", { class: "muted" }, c.analysisError || "Unknown error"));
+  } else if (c.ticket) {
+    const t = c.ticket;
+    box.replaceChildren(el("h3", {}, `Ticket #${t.id} created`),
+      el("div", {}, el("strong", {}, t.title)),
+      el("div", { style: "margin:6px 0" }, categoryTag(t.category), " ", priorityTag(t.priority)),
+      el("div", { class: "muted" }, t.summary));
+  } else {
+    box.replaceChildren(el("h3", {}, "No ticket needed"),
+      el("div", { class: "muted" }, "This comment doesn't report an issue."));
+  }
+  box.hidden = false;
+}
+
+$("comment-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const button = $("submit");
+  button.disabled = true;
+  button.textContent = "Analyzing…";
+  $("form-error").hidden = true;
+  try {
+    const comment = await api("/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: $("text").value, source: $("source").value }),
+    });
+    showResult(comment);
+    $("text").value = "";
+    $("counter").textContent = "0 / 2000";
+    await refresh({ commentId: comment.id, ticketId: comment.ticket?.id });
+  } catch (err) {
+    $("form-error").textContent = err.message;
+    $("form-error").hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit and analyze";
+  }
+});
+
+$("text").addEventListener("input", e => $("counter").textContent = `${e.target.value.length} / 2000`);
+$("text").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("comment-form").requestSubmit();
+});
+$("refresh").addEventListener("click", () => refresh());
+$("f-category").addEventListener("change", () => refresh());
+$("f-priority").addEventListener("change", () => refresh());
+$("examples").append(...Object.entries(EXAMPLES).map(([name, text]) => el("button", { type: "button", title: text, onclick: () => {
+  $("text").value = text;
+  $("text").dispatchEvent(new Event("input"));
+  $("text").focus();
+} }, name)));
+
+refresh();
+</script>
+</body>
+</html>
