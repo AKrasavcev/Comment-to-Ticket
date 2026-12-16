@@ -23,7 +23,9 @@ public class FallbackTicketAnalyzer implements TicketAnalyzer {
         } catch (RuntimeException e) {
             log.warn("AI analysis failed, using keyword fallback: {}", e.getMessage());
             AnalysisResult result = fallback.analyze(commentText);
-            return result.withAnalyzedBy(result.analyzedBy() + " (fallback: AI unavailable)");
+            String reason = e instanceof DailyLimitedTicketAnalyzer.DailyLimitReachedException
+                    ? "daily AI limit reached" : "AI unavailable";
+            return result.withAnalyzedBy(result.analyzedBy() + " (fallback: " + reason + ")");
         }
     }
 }
