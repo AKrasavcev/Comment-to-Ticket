@@ -4,6 +4,8 @@ import com.pulsedesk.model.TicketCategory;
 import com.pulsedesk.model.TicketPriority;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -29,15 +31,17 @@ class AnalyzerWiringTest {
 
     @Test
     void usesKeywordAnalyzerWhenNoTokenIsConfigured() {
-        TicketAnalyzer analyzer = new AiConfig().ticketAnalyzer(props(null, true));
+        TicketAnalyzer analyzer = new AiConfig().ticketAnalyzer(props(null, true), Clock.systemUTC());
 
         assertThat(analyzer).isInstanceOf(KeywordTicketAnalyzer.class);
     }
 
     @Test
     void wrapsHuggingFaceInFallbackUnlessDisabled() {
-        assertThat(new AiConfig().ticketAnalyzer(props("hf_x", true))).isInstanceOf(FallbackTicketAnalyzer.class);
-        assertThat(new AiConfig().ticketAnalyzer(props("hf_x", false))).isInstanceOf(HuggingFaceTicketAnalyzer.class);
+        assertThat(new AiConfig().ticketAnalyzer(props("hf_x", true), Clock.systemUTC()))
+                .isInstanceOf(FallbackTicketAnalyzer.class);
+        assertThat(new AiConfig().ticketAnalyzer(props("hf_x", false), Clock.systemUTC()))
+                .isInstanceOf(DailyLimitedTicketAnalyzer.class); // the cap is on by default
     }
 
     @Test
@@ -58,6 +62,6 @@ class AnalyzerWiringTest {
     }
 
     private static HuggingFaceProperties props(String token, boolean fallback) {
-        return new HuggingFaceProperties(null, token, null, null, null, null, null, fallback);
+        return new HuggingFaceProperties(null, token, null, null, null, null, null, fallback, null);
     }
 }

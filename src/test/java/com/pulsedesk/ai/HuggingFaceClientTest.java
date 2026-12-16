@@ -33,7 +33,7 @@ class HuggingFaceClientTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         HuggingFaceProperties props = new HuggingFaceProperties(URL, "hf_secret", "some/model",
-                null, null, 2, Duration.ofMillis(1), true);
+                null, null, 2, Duration.ofMillis(1), true, null);
         client = new HuggingFaceClient(builder.build(), props);
     }
 
