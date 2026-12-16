@@ -42,8 +42,8 @@ class KeywordTicketAnalyzerTest {
         AnalysisResult result = analyzer.analyze(text);
 
         assertThat(result.title()).isEqualTo("Bug: The app crashes on start.");
-        assertThat(result.summary()).hasSizeLessThanOrEqualTo(KeywordTicketAnalyzer.MAX_SUMMARY_LENGTH);
+        assertThat(result.summary()).hasSizeLessThanOrEqualTo(Texts.MAX_SUMMARY_LENGTH);
         assertThat(analyzer.analyze("crash " + "x".repeat(200)).title())
-                .hasSize(KeywordTicketAnalyzer.MAX_TITLE_LENGTH);
+                .hasSize(Texts.MAX_TITLE_LENGTH);
     }
 }

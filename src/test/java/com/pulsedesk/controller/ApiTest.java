@@ -42,7 +42,7 @@ class ApiTest {
     @Test
     void issueCommentCreatesTicket() throws Exception {
         givenAnalysis(new AnalysisResult(true, "Double charge", TicketCategory.BILLING,
-                TicketPriority.HIGH, "Charged twice."));
+                TicketPriority.HIGH, "Charged twice.", "test-model"));
 
         postComment("{\"text\":\"I was charged twice\",\"source\":\"EMAIL\"}")
                 .andExpect(status().isCreated())
@@ -50,6 +50,7 @@ class ApiTest {
                 .andExpect(jsonPath("$.status").value("ANALYZED"))
                 .andExpect(jsonPath("$.source").value("EMAIL"))
                 .andExpect(jsonPath("$.ticketCreated").value(true))
+                .andExpect(jsonPath("$.analyzedBy").value("test-model"))
                 .andExpect(jsonPath("$.ticket.category").value("BILLING"))
                 .andExpect(jsonPath("$.ticket.commentId").value(onlyCommentId()));
 
@@ -62,7 +63,7 @@ class ApiTest {
 
     @Test
     void complimentCreatesNoTicket() throws Exception {
-        givenAnalysis(AnalysisResult.noTicket());
+        givenAnalysis(AnalysisResult.noTicket("test"));
 
         postComment("{\"text\":\"Love it!\"}")
                 .andExpect(status().isCreated())
@@ -88,7 +89,7 @@ class ApiTest {
 
     @Test
     void listsCommentsNewestFirst() throws Exception {
-        givenAnalysis(AnalysisResult.noTicket());
+        givenAnalysis(AnalysisResult.noTicket("test"));
         postComment("{\"text\":\"first\"}");
         postComment("{\"text\":\"second\"}");
 
@@ -99,9 +100,9 @@ class ApiTest {
 
     @Test
     void filtersTickets() throws Exception {
-        givenAnalysis(new AnalysisResult(true, "t", TicketCategory.BUG, TicketPriority.HIGH, "s"));
+        givenAnalysis(new AnalysisResult(true, "t", TicketCategory.BUG, TicketPriority.HIGH, "s", "test"));
         postComment("{\"text\":\"a\"}");
-        givenAnalysis(new AnalysisResult(true, "t", TicketCategory.FEATURE, TicketPriority.LOW, "s"));
+        givenAnalysis(new AnalysisResult(true, "t", TicketCategory.FEATURE, TicketPriority.LOW, "s", "test"));
         postComment("{\"text\":\"b\"}");
 
         mvc.perform(get("/tickets").param("category", "BUG"))

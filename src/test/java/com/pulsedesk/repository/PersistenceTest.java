@@ -29,7 +29,7 @@ class PersistenceTest {
     void analyzedCommentPersistsItsTicketBothWays() {
         Comment comment = comments.save(new Comment("I was charged twice", CommentSource.EMAIL));
         comment.markAnalyzed(new Ticket("Double charge", TicketCategory.BILLING, TicketPriority.HIGH,
-                "User was charged twice this month."));
+                "User was charged twice this month."), "test");
         em.flush();
         em.clear();
 
@@ -63,7 +63,7 @@ class PersistenceTest {
 
     private void saveTicket(TicketCategory category, TicketPriority priority) {
         Comment comment = comments.save(new Comment("c", CommentSource.OTHER));
-        comment.markAnalyzed(new Ticket("t", category, priority, "s"));
+        comment.markAnalyzed(new Ticket("t", category, priority, "s"), "test");
         em.flush();
     }
 }

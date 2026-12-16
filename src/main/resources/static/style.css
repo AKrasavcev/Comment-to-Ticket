@@ -51,6 +51,7 @@ tr.flash td { animation: flash 1.6s ease-out; }
 .p-MEDIUM { color: var(--medium); background: var(--medium-bg); }
 .p-LOW { color: var(--low); background: var(--low-bg); }
 .s-FAILED { color: var(--danger); }
+.by { color: var(--muted); font-size: 12px; margin-top: 4px; white-space: normal; }
 .empty { color: var(--muted); text-align: center; padding: 18px; }
 a { color: var(--accent); }
 .table-wrap { overflow-x: auto; }

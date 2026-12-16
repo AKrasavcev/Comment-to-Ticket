@@ -136,7 +136,8 @@ function renderComments(comments, flashId) {
     el("td", {}, c.text),
     el("td", { class: "nowrap" }, label(c.source)),
     el("td", { class: "nowrap s-" + c.status, title: c.analysisError || "" },
-      c.status === "ANALYZED" ? "Analyzed" : c.status === "FAILED" ? "Failed" : "Pending"),
+      c.status === "ANALYZED" ? "Analyzed" : c.status === "FAILED" ? "Failed" : "Pending",
+      c.analyzedBy ? el("div", { class: "by" }, c.analyzedBy) : null),
     el("td", { class: "nowrap" }, c.ticket
       ? el("a", { href: "#ticket-" + c.ticket.id }, "#" + c.ticket.id)
       : el("span", { class: "muted" }, c.status === "ANALYZED" ? "Not needed" : "–")),
@@ -172,6 +173,7 @@ function showResult(c) {
     box.replaceChildren(el("h3", {}, "No ticket needed"),
       el("div", { class: "muted" }, "This comment doesn't report an issue."));
   }
+  if (c.analyzedBy) box.append(el("div", { class: "by" }, "Analyzed by " + c.analyzedBy));
   box.hidden = false;
 }
 

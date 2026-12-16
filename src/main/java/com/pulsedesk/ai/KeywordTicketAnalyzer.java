@@ -2,21 +2,17 @@ package com.pulsedesk.ai;
 
 import com.pulsedesk.model.TicketCategory;
 import com.pulsedesk.model.TicketPriority;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Rule-based analyzer that needs no network. Used until the Hugging Face analyzer exists,
- * and later as its fallback when the AI API is unavailable.
+ * Rule-based analyzer that needs no network. Used when no Hugging Face token is configured,
+ * and as the fallback when the AI API fails.
  */
-@Component
 public class KeywordTicketAnalyzer implements TicketAnalyzer {
 
-    static final int MAX_TITLE_LENGTH = 80;
-    static final int MAX_SUMMARY_LENGTH = 300;
+    static final String NAME = "keyword";
 
     // Checked in order: the first category with a matching keyword wins.
     private static final Map<TicketCategory, List<String>> KEYWORDS = new java.util.LinkedHashMap<>();
@@ -43,22 +39,17 @@ public class KeywordTicketAnalyzer implements TicketAnalyzer {
                 .findFirst()
                 .orElse(null);
         if (category == null) {
-            return AnalysisResult.noTicket();
+            return AnalysisResult.noTicket(NAME);
         }
         TicketPriority priority = category == TicketCategory.FEATURE ? TicketPriority.LOW
                 : URGENT.stream().anyMatch(text::contains) ? TicketPriority.HIGH
                 : TicketPriority.MEDIUM;
         return new AnalysisResult(true, title(category, commentText), category, priority,
-                truncate(commentText.strip(), MAX_SUMMARY_LENGTH));
+                Texts.truncate(commentText, Texts.MAX_SUMMARY_LENGTH), NAME);
     }
 
     private static String title(TicketCategory category, String text) {
-        String firstSentence = text.strip().split("(?<=[.!?])\\s+|\\R", 2)[0];
         String label = category.name().charAt(0) + category.name().substring(1).toLowerCase(Locale.ROOT);
-        return truncate(label + ": " + firstSentence, MAX_TITLE_LENGTH);
-    }
-
-    static String truncate(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max - 1).strip() + "…";
+        return Texts.truncate(label + ": " + Texts.firstSentence(text), Texts.MAX_TITLE_LENGTH);
     }
 }
