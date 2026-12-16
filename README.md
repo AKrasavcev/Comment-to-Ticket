@@ -2,8 +2,6 @@
 
 A Spring Boot backend that accepts user comments and uses a Hugging Face model to decide whether each one should become a support ticket. When it should, the model generates a **title**, **category** (bug / feature / billing / account / other), **priority** (low / medium / high) and a short **summary**.
 
-**Live demo:** https://pulsedesk-202608833915.europe-north1.run.app
-
 ![Java 21](https://img.shields.io/badge/Java-21-blue) ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-green) ![Model](https://img.shields.io/badge/model-Llama%203.1%208B%20Instruct-orange)
 
 ## Features
